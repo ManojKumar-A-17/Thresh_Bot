@@ -1,0 +1,116 @@
+{
+  "name": "Auto Sell Stocks",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/trades?status=OPEN",
+        "options": {},
+        "responseFormat": "json"
+      },
+      "id": "getOpenTrades",
+      "name": "Get Open Trades",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [300, 200],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "functionCode": "return items[0].json.map(trade => ({ json: trade }));"
+      },
+      "id": "splitTrades",
+      "name": "Split Trades",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [500, 200]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/market/history/{{$json.symbol}}",
+        "options": {},
+        "responseFormat": "json"
+      },
+      "id": "getCurrentPrice",
+      "name": "Get Current Price",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [700, 200],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "functionCode": "const price = $json.history[$json.history.length - 1];\nconst target = $json.targetPrice;\nconst stop = $json.stopLossPrice;\nif (price >= target || price <= stop) {\n  return [{ json: { ...$json, shouldSell: true, price } }];\n}\nreturn [{ json: { ...$json, shouldSell: false, price } }];"
+      },
+      "id": "checkSellCondition",
+      "name": "Check Sell Condition",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/trades/{{$json._id}}/sell",
+        "options": {},
+        "responseFormat": "json"
+      },
+      "id": "sellTrade",
+      "name": "Sell Trade",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [1100, 200],
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Get Open Trades": {
+      "main": [
+        [
+          {
+            "node": "Split Trades",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Trades": {
+      "main": [
+        [
+          {
+            "node": "Get Current Price",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Current Price": {
+      "main": [
+        [
+          {
+            "node": "Check Sell Condition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Sell Condition": {
+      "main": [
+        [
+          {
+            "node": "Sell Trade",
+            "type": "main",
+            "index": 0,
+            "filter": {
+              "shouldSell": true
+            }
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "id": "auto-sell-stocks"
+}

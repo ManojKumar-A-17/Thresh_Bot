@@ -1,0 +1,76 @@
+import { Trade } from '../models/Trade.js';
+import { User } from '../models/User.js';
+import { fetchPrice } from '../services/marketService.js';
+import { placeOrder } from '../services/brokerService.js';
+import { logger } from '../utils/logger.js';
+
+let intervalHandle = null;
+
+export function startMonitor({ intervalMs = 5000 } = {}) {
+  if (intervalHandle) return; // avoid double-start
+  intervalHandle = setInterval(async () => {
+    try {
+      const openTrades = await Trade.find({ status: 'OPEN' });
+      for (const t of openTrades) {
+        const price = await fetchPrice(t.symbol);
+        if (price >= t.targetPrice) {
+          const order = await placeOrder({ side: 'sell', symbol: t.symbol, quantity: t.quantity });
+          t.status = 'CLOSED';
+          t.closedAt = new Date();
+          t.closedReason = 'target';
+          t.logs.push({ text: `Monitor sold at target ${order.avgPrice}` });
+          await t.save();
+          logger.info('Trade closed at target', { id: t.id, symbol: t.symbol });
+          // Credit sale proceeds to user's balance
+          logger.info('monitor: Attempting to update user balance', { userId: t.userId, amount: Number(order.avgPrice) * t.quantity });
+          if (t.userId) {
+            try {
+              const user = await User.findById(t.userId);
+              if (user) {
+                user.balance += Number(order.avgPrice) * t.quantity;
+                await user.save();
+                logger.info('monitor: User balance updated', { userId: user._id, newBalance: user.balance });
+              } else {
+                logger.warn('monitor: User not found for trade', { userId: t.userId });
+              }
+            } catch (e) {
+              logger.error('monitor: Error updating user balance', { error: e.message, userId: t.userId });
+            }
+          }
+        } else if (price <= t.stopLossPrice) {
+          const order = await placeOrder({ side: 'sell', symbol: t.symbol, quantity: t.quantity });
+          t.status = 'CLOSED';
+          t.closedAt = new Date();
+          t.closedReason = 'stop';
+          t.logs.push({ text: `Monitor sold at stop ${order.avgPrice}` });
+          await t.save();
+          logger.info('Trade closed at stop', { id: t.id, symbol: t.symbol });
+          // Credit sale proceeds to user's balance
+          logger.info('monitor: Attempting to update user balance', { userId: t.userId, amount: Number(order.avgPrice) * t.quantity });
+          if (t.userId) {
+            try {
+              const user = await User.findById(t.userId);
+              if (user) {
+                user.balance += Number(order.avgPrice) * t.quantity;
+                await user.save();
+                logger.info('monitor: User balance updated', { userId: user._id, newBalance: user.balance });
+              } else {
+                logger.warn('monitor: User not found for trade', { userId: t.userId });
+              }
+            } catch (e) {
+              logger.error('monitor: Error updating user balance', { error: e.message, userId: t.userId });
+            }
+          }
+        }
+      }
+    } catch (err) {
+      logger.error('monitor loop error', { error: err.message });
+    }
+  }, intervalMs);
+}
+
+export function stopMonitor() {
+  if (intervalHandle) clearInterval(intervalHandle);
+  intervalHandle = null;
+}
+

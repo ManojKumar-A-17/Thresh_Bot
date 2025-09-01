@@ -1,0 +1,187 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Premium Fintech Design System */
+@layer base {
+  :root {
+    /* Core Colors - Premium Purple & Amber Palette */
+    --background: 240 6% 10%;
+    --foreground: 240 5% 96%;
+    
+    --glass-background: 240 6% 12% / 0.7;
+    --glass-border: 240 10% 20%;
+    --glass-highlight: 240 20% 95% / 0.1;
+    
+    --card: 240 6% 12% / 0.8;
+    --card-foreground: 240 5% 96%;
+    
+    --primary: 262 52% 47%;
+    --primary-foreground: 240 5% 96%;
+    --primary-glow: 262 52% 67%;
+    
+    --secondary: 240 5% 18%;
+    --secondary-foreground: 240 5% 96%;
+    
+    --accent: 32 95% 64%;
+    --accent-foreground: 240 6% 10%;
+    --accent-glow: 32 95% 74%;
+    
+    --success: 142 71% 45%;
+    --success-foreground: 240 5% 96%;
+    --success-glow: 142 71% 65%;
+    
+    --danger: 0 84% 60%;
+    --danger-foreground: 240 5% 96%;
+    --danger-glow: 0 84% 80%;
+    
+    --muted: 240 5% 26%;
+    --muted-foreground: 240 4% 64%;
+    
+    --border: 240 6% 20%;
+    --input: 240 6% 16%;
+    --ring: 262 52% 47%;
+    
+    /* Gradient Definitions */
+    --gradient-primary: linear-gradient(135deg, 
+      hsl(var(--primary)) 0%, 
+      hsl(var(--primary-glow)) 50%, 
+      hsl(var(--accent)) 100%);
+    
+    --gradient-glass: linear-gradient(135deg,
+      hsla(240, 20%, 95%, 0.15) 0%,
+      hsla(240, 20%, 95%, 0.05) 100%);
+    
+    --gradient-hero: linear-gradient(135deg,
+      hsl(262, 52%, 47%) 0%,
+      hsl(262, 62%, 57%) 25%,
+      hsl(32, 95%, 64%) 75%,
+      hsl(32, 95%, 74%) 100%);
+    
+    /* Animation Gradients */
+    --gradient-animated: linear-gradient(-45deg,
+      hsl(262, 52%, 47%),
+      hsl(262, 62%, 57%),
+      hsl(32, 95%, 64%),
+      hsl(32, 95%, 74%));
+    
+    /* Shadows */
+    --shadow-glass: 0 8px 32px hsla(240, 6%, 10%, 0.4),
+                   inset 0 1px 0 hsla(240, 20%, 95%, 0.1);
+    
+    --shadow-glow: 0 0 0 1px hsla(262, 52%, 47%, 0.2),
+                   0 10px 30px hsla(262, 52%, 47%, 0.3);
+    
+    --shadow-success: 0 0 20px hsla(142, 71%, 45%, 0.4);
+    --shadow-danger: 0 0 20px hsla(0, 84%, 60%, 0.4);
+    
+    --radius: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+  }
+
+  .light {
+    --background: 240 10% 98%;
+    --foreground: 240 6% 10%;
+    
+    --glass-background: 240 20% 99% / 0.8;
+    --glass-border: 240 10% 90%;
+    --glass-highlight: 240 20% 5% / 0.05;
+    
+    --card: 240 20% 99% / 0.9;
+    --card-foreground: 240 6% 10%;
+    
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
+    
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+    
+    --border: 240 6% 90%;
+    --input: 240 20% 99%;
+    
+    --shadow-glass: 0 8px 32px hsla(240, 6%, 10%, 0.1),
+                   inset 0 1px 0 hsla(240, 20%, 95%, 0.8);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  }
+  
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  /* Glass morphism utilities */
+  .glass {
+    background: hsla(var(--glass-background));
+    backdrop-filter: blur(12px);
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: var(--shadow-glass);
+  }
+  
+  .glass-highlight {
+    background: var(--gradient-glass);
+  }
+  
+  /* Animated gradient background */
+  .gradient-animated {
+    background: var(--gradient-animated);
+    background-size: 400% 400%;
+    animation: gradientShift 8s ease infinite;
+  }
+  
+  /* Focus ring for accessibility */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  }
+}
+
+@layer components {
+  /* Animated counter */
+  .counter {
+    @apply tabular-nums;
+    font-variant-numeric: tabular-nums;
+  }
+  
+  /* Sparkline container */
+  .sparkline {
+    @apply w-16 h-8;
+  }
+  
+  /* Shimmer loading effect */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      hsla(var(--muted), 0.2) 25%,
+      hsla(var(--muted-foreground), 0.1) 50%,
+      hsla(var(--muted), 0.2) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+  }
+  
+  /* Smooth transitions */
+  .transition-smooth {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}

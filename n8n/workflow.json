@@ -1,0 +1,73 @@
+{
+  "name": "AI Stock Agent - Buy and Check Sells",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "mode": "custom",
+              "cronExpression": "0 30 9 * * 1-5"
+            },
+            {
+              "mode": "custom",
+              "cronExpression": "0 30 15 * * 1-5"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [260, 300],
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "={{$json[\"baseUrl\"] || $json[\"VITE_API_BASE_URL\"] || 'http://localhost:3000'}}/api/trades/buy",
+        "method": "POST",
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "={\n  \"symbol\": $json.symbol || 'AAPL',\n  \"thresholdAmount\": $json.thresholdAmount || 1000,\n  \"targetMultiplier\": $json.targetMultiplier || 1.4,\n  \"stopLossPct\": $json.stopLossPct || 0.95\n}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [540, 240],
+      "name": "Buy - HTTP POST"
+    },
+    {
+      "parameters": {
+        "url": "={{$json[\"baseUrl\"] || $json[\"VITE_API_BASE_URL\"] || 'http://localhost:3000'}}/api/check-sell",
+        "method": "GET"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [540, 360],
+      "name": "Check Sells - HTTP GET"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Buy - HTTP POST",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Sells - HTTP GET",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetup": []
+  },
+  "active": false,
+  "settings": {}
+}
+
