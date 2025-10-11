@@ -12,6 +12,7 @@ export interface User {
   balance: number;
   tradesCount: number;
   lastLogin: Date;
+  token?: string; // JWT token for authentication
 }
 
 interface AuthContextType {
@@ -95,7 +96,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } catch (e) {
         // ignore polling errors
       }
-    }, 15000);
+    }, 60000);
     return () => {
       cancelled = true;
       clearInterval(interval);
@@ -132,9 +133,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           balance,
           tradesCount: 0,
           lastLogin: new Date(),
+          token: data.token, // Store the JWT token
         };
         setUser(userData);
         localStorage.setItem('ai-stock-agent-user', JSON.stringify(userData));
+        
+        // Store token separately for easier access
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+        }
         toast({
           title: "Welcome back!",
           description: `Hello ${userData.firstName}, you're successfully logged in.`,
@@ -186,9 +193,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           balance: data.balance || 0,
           tradesCount: 0,
           lastLogin: new Date(),
+          token: data.token, // Store the JWT token
         };
         setUser(newUser);
         localStorage.setItem('ai-stock-agent-user', JSON.stringify(newUser));
+        
+        // Store token separately for easier access
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+        }
         toast({
           title: "Account created!",
           description: `Welcome ${newUser.firstName}! Your account has been created successfully.`,
@@ -217,6 +230,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('ai-stock-agent-user');
+    localStorage.removeItem('token'); // Remove the token
     toast({
       title: "Logged out",
       description: "You have been successfully logged out.",

@@ -6,13 +6,16 @@ import { logger } from '../utils/logger.js';
 
 let intervalHandle = null;
 
-export function startMonitor({ intervalMs = 5000 } = {}) {
+export function startMonitor({ intervalMs = 30000 } = {}) {
   if (intervalHandle) return; // avoid double-start
   intervalHandle = setInterval(async () => {
     try {
       const openTrades = await Trade.find({ status: 'OPEN' });
+      logger.info(`Monitoring ${openTrades.length} open trades`);
       for (const t of openTrades) {
-        const price = await fetchPrice(t.symbol);
+        // Bypass cache to get fresh prices for trade monitoring
+        const price = await fetchPrice(t.symbol, { bypassCache: true });
+        logger.debug(`Monitor checking ${t.symbol}: current=${price}, target=${t.targetPrice}, stop=${t.stopLossPrice}`);
         if (price >= t.targetPrice) {
           const order = await placeOrder({ side: 'sell', symbol: t.symbol, quantity: t.quantity });
           t.status = 'CLOSED';

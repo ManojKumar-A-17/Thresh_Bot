@@ -122,10 +122,10 @@ export default function Stocks() {
     fetchStocks(debouncedSearchTerm);
   }, [debouncedSearchTerm]);
 
-  // Auto-refresh every 5 seconds
+  // Auto-refresh every 30 seconds
   useInterval(() => {
     fetchStocks(debouncedSearchTerm);
-  }, 5000);
+  }, 30000);
 
   return (
     <div className="min-h-screen bg-background">

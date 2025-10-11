@@ -1,5 +1,6 @@
 import { User } from '../models/User.js';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 
 export async function signup(req, res) {
   try {
@@ -19,7 +20,22 @@ export async function signup(req, res) {
       password: hashedPassword,
       balance: 0,
     });
-  return res.status(201).json({ id: user._id.toString(), firstName, lastName, email, balance: user.balance });
+    
+    // Generate JWT token
+    const token = jwt.sign(
+      { id: user._id.toString(), email: user.email },
+      process.env.JWT_SECRET || 'defaultsecretkey',
+      { expiresIn: '7d' }
+    );
+    
+    return res.status(201).json({ 
+      id: user._id.toString(), 
+      firstName, 
+      lastName, 
+      email, 
+      balance: user.balance,
+      token // Include token in response
+    });
   } catch (err) {
     return res.status(500).json({ message: 'Signup failed', error: err.message });
   }
@@ -39,7 +55,22 @@ export async function login(req, res) {
     if (!match) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
-    return res.json({ id: user._id.toString(), firstName: user.firstName, lastName: user.lastName, email: user.email, balance: user.balance });
+    
+    // Generate JWT token
+    const token = jwt.sign(
+      { id: user._id.toString(), email: user.email },
+      process.env.JWT_SECRET || 'defaultsecretkey',
+      { expiresIn: '7d' }
+    );
+    
+    return res.json({ 
+      id: user._id.toString(), 
+      firstName: user.firstName, 
+      lastName: user.lastName, 
+      email: user.email, 
+      balance: user.balance,
+      token // Include token in response
+    });
   } catch (err) {
     return res.status(500).json({ message: 'Login failed', error: err.message });
   }

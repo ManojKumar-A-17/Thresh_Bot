@@ -1,0 +1,63 @@
+I can see that your MongoDB database is configured with the following settings:
+
+Database URI: mongodb://localhost:27017/ai_stock_agent
+This means:
+MongoDB is expected to run locally on port 27017 (default MongoDB port)
+The database name is ai_stock_agent
+Here are several ways you can access and view your MongoDB database:
+
+Option 1: Using MongoDB Compass (Recommended GUI Tool)
+Download and install MongoDB Compass from: https://www.mongodb.com/products/compass
+Open MongoDB Compass
+Connect to your database with this connection string: mongodb://localhost:27017/ai_stock_agent
+You'll be able to browse collections, view documents, and perform queries graphically
+Option 2: Using MongoDB Shell (Command Line)
+Install MongoDB tools if not already installed
+Open a terminal/command prompt
+Connect to your database using the MongoDB shell:
+View available collections:
+Query data from a collection (replace "users" with the collection you want to view):
+Option 3: Adding Database Inspection Endpoints to Your Backend
+You can add special routes to view database content via your API. Here's how:
+
+Created debugRoutes.js
+
+Now, let's update the server.js file to include these debug routes:
+
+server.js+1-0
+server.js+3-0
+Now that I've added these database inspection routes, here's how you can access and view your database:
+
+Accessing Your Database
+Using MongoDB Compass (Recommended for general database management):
+
+Download and install MongoDB Compass: https://www.mongodb.com/products/compass
+Connect using: mongodb://localhost:27017/ai_stock_agent
+Browse collections, run queries, and view data visually
+Using the Debug API Routes (Great for quick checks): After restarting your server, you can access these endpoints:
+
+http://localhost:3000/api/debug/users - View all users
+http://localhost:3000/api/debug/trades - View all trades
+http://localhost:3000/api/debug/automation-rules - View all automation rules
+http://localhost:3000/api/debug/stats - See database statistics
+Using MongoDB Shell (For command-line operations):
+
+Verifying MongoDB Installation
+Make sure MongoDB is installed and running on your system:
+
+Check if MongoDB is running:
+
+Start MongoDB service if it's not running:
+
+Install MongoDB if not installed:
+
+Download from: https://www.mongodb.com/try/download/community
+Follow the installation instructions
+Important Notes
+The debug routes I've added should ONLY be used in development. They expose database information without authentication.
+
+The MongoDB connection URI in your .env file is set to use a local MongoDB instance. If you're using a remote MongoDB service (like MongoDB Atlas), you would need to update this URI.
+
+If you're using this in production, make sure to secure your MongoDB instance properly and remove the debug routes.
+
+Would you like me to explain anything specific about the database structure or how to perform common operations with MongoDB

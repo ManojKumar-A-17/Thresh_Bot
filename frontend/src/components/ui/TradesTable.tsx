@@ -44,6 +44,17 @@ export const TradesTable: React.FC<TradesTableProps> = ({
     return { pnl, pnlPercent };
   };
 
+  const formatDate = (date: Date | undefined) => {
+    if (!date) return '—';
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(date);
+  };
+
   const StatusBadge: React.FC<{ status: Trade['status'] }> = ({ status }) => {
     const variants = {
       OPEN: { variant: 'default' as const, icon: Clock, className: 'bg-primary/10 text-primary animate-glow-pulse' },
@@ -109,9 +120,11 @@ export const TradesTable: React.FC<TradesTableProps> = ({
               <TableHead>Type</TableHead>
               <TableHead>Quantity</TableHead>
               <TableHead>Buy Price</TableHead>
+              <TableHead>Buy Date</TableHead>
               <TableHead>Current Price</TableHead>
               <TableHead>P&L</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Sold Date</TableHead>
               <TableHead>Chart</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -149,6 +162,10 @@ export const TradesTable: React.FC<TradesTableProps> = ({
                   
                   <TableCell className="font-mono">
                     ${trade.price.toFixed(2)}
+                  </TableCell>
+                  
+                  <TableCell className="text-sm text-muted-foreground">
+                    {formatDate(trade.timestamp)}
                   </TableCell>
                   
                   <TableCell className="font-mono">
@@ -190,6 +207,10 @@ export const TradesTable: React.FC<TradesTableProps> = ({
                     <StatusBadge status={trade.status} />
                   </TableCell>
                   
+                  <TableCell className="text-sm text-muted-foreground">
+                    {formatDate(trade.closeTimestamp)}
+                  </TableCell>
+                  
                   <TableCell>
                     <SparklineChart
                       data={[trade.price, trade.price * 1.02, trade.price * 0.98, currentPrice || trade.price]}
@@ -199,17 +220,26 @@ export const TradesTable: React.FC<TradesTableProps> = ({
                   </TableCell>
                   
                   <TableCell>
-                    {trade.status === 'OPEN' && currentPrice && (
-                      <GradientButton
-                        variant="danger"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSellTrade(trade.id, currentPrice);
-                        }}
-                      >
-                        Sell
-                      </GradientButton>
+                    {trade.status === 'OPEN' ? (
+                      currentPrice ? (
+                        <GradientButton
+                          variant="danger"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSellTrade(trade.id, currentPrice);
+                          }}
+                        >
+                          Sell
+                        </GradientButton>
+                      ) : (
+                        // Allow manual sell even if currentPrice has not loaded yet by disabling until price arrives
+                        <Badge variant="outline" className="bg-warning/10 text-warning">Waiting Price</Badge>
+                      )
+                    ) : trade.status === 'CLOSED' ? (
+                      <Badge variant="secondary" className="bg-success/10 text-success">Sold</Badge>
+                    ) : (
+                      <Badge variant="outline" className="bg-warning/10 text-warning">In Process</Badge>
                     )}
                   </TableCell>
                 </TableRow>
@@ -251,6 +281,16 @@ export const TradesTable: React.FC<TradesTableProps> = ({
                 <span className="text-muted-foreground">Total Investment:</span>
                 <span className="font-mono">${(selectedTrade.price * selectedTrade.quantity).toFixed(2)}</span>
               </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Buy Date:</span>
+                <span className="font-mono text-sm">{formatDate(selectedTrade.timestamp)}</span>
+              </div>
+              {selectedTrade.closeTimestamp && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Sold Date:</span>
+                  <span className="font-mono text-sm">{formatDate(selectedTrade.closeTimestamp)}</span>
+                </div>
+              )}
               
               {selectedTrade.targetMultiplier && (
                 <div className="flex justify-between">

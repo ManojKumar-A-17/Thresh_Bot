@@ -135,10 +135,30 @@ export default function Dashboard() {
     }
   }, [currentPrices, trades, user]);
 
-  // Auto-refresh prices every 10 seconds
+  // Auto-refresh prices every 30 seconds
   useInterval(() => {
     fetchCurrentPrices();
-  }, 10000);
+  }, 30000);
+
+  // Periodically refresh trades, portfolio, and balance to reflect automation activity
+  useInterval(() => {
+    fetchTrades();
+    // fetchPortfolioSummary depends on latest prices; still safe to call periodically
+    fetchPortfolioSummary();
+    // Also refresh balance from backend in case it changed server-side
+    // eslint-disable-next-line @typescript-eslint/no-floating-promises
+    (async () => {
+      if (user) {
+        try {
+          const balRes = await fetch(`http://localhost:3000/api/auth/balance/${user.id}`);
+          if (balRes.ok) {
+            const balData = await balRes.json();
+            updateUser({ balance: balData.balance });
+          }
+        } catch {}
+      }
+    })();
+  }, 60000);
 
   const openTrades = trades.filter(trade => trade.status === 'OPEN').length;
   const totalInvested = portfolio?.totalInvested || 0;
