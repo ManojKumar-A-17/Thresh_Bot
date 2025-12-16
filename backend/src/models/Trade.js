@@ -25,6 +25,10 @@ const TradeSchema = new mongoose.Schema(
       default: 'OPEN',
       index: true,
     },
+    // When true the background monitor / auto-sell rules will not
+    // automatically exit this trade. This is used for automation-created
+    // buys when the user requested manual exits only.
+    autoExitDisabled: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
     closedAt: { type: Date },
     closedReason: { type: String },

@@ -269,6 +269,9 @@ const processBuyRule = async (rule, currentPrice) => {
         targetPrice,
         stopLossPrice,
         status: 'OPEN',
+        // Disable automatic exits for automation-created buys so the user must
+        // press the Sell button to close the position (per user request).
+        autoExitDisabled: true,
         logs: [{ text: `Auto-buy ${quantity} @ ${buyPrice}` }],
       });
     } catch (tradeErr) {
@@ -299,12 +302,14 @@ const processBuyRule = async (rule, currentPrice) => {
 const processSellRule = async (rule, currentPrice) => {
   try {
     // Get user's current position in this stock
+    // NOTE: ignore very recently created trades to avoid selling immediately
+    // after an automated buy (race condition between buy and sell rules).
     const holdings = await Trade.find({
       userId: rule.userId,
       symbol: rule.symbol,
       status: 'OPEN'
     });
-    
+
     if (!holdings || holdings.length === 0) {
       logger.info('No open positions found for sell rule', {
         userId: rule.userId,
@@ -312,9 +317,25 @@ const processSellRule = async (rule, currentPrice) => {
       });
       return;
     }
-    
-    // Calculate total quantity held
-    const totalQuantity = holdings.reduce((sum, trade) => sum + trade.quantity, 0);
+
+    // Exclude trades created within the last 30 seconds to prevent immediate sell
+    const now = new Date();
+    const MIN_TRADE_AGE_MS = 30 * 1000; // 30 seconds
+    const cutoff = new Date(now - MIN_TRADE_AGE_MS);
+    const sellableHoldings = holdings
+      .filter(h => new Date(h.createdAt) < cutoff)
+      .filter(h => !h.autoExitDisabled);
+
+    if (!sellableHoldings || sellableHoldings.length === 0) {
+      logger.info('No sellable positions (all positions are too recent). Skipping auto-sell to avoid immediate sell after a buy', {
+        userId: rule.userId,
+        symbol: rule.symbol
+      });
+      return;
+    }
+
+    // Calculate total quantity held (only from sellable holdings)
+    const totalQuantity = sellableHoldings.reduce((sum, trade) => sum + trade.quantity, 0);
     
     // Calculate quantity to sell based on percentage
     const sellPercentage = rule.amount / 100;
@@ -354,7 +375,7 @@ const processSellRule = async (rule, currentPrice) => {
     // Walk through holdings (FIFO) and reduce/close until quantityToSell is satisfied
     try {
       let remaining = quantityToSell;
-      const fifo = holdings.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      const fifo = sellableHoldings.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
       for (const trade of fifo) {
         if (remaining <= 0) break;
         const reduceQty = Math.min(trade.quantity, remaining);

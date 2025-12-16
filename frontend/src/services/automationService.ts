@@ -116,3 +116,29 @@ export const deleteAutomationRule = async (id: string): Promise<void> => {
     throw error;
   }
 };
+
+// Manually trigger processing of automation rules
+export const triggerAutomationProcessing = async (): Promise<{ success: boolean } & Record<string, any>> => {
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      throw new Error('Authentication token not found');
+    }
+
+    const response = await fetch(`${API_URL}/automation/process`, {
+      method: 'POST',
+      headers: getDefaultHeaders(),
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error((data && (data.error || data.message)) || 'Failed to trigger automation processing');
+    }
+
+    return data || { success: true };
+  } catch (error) {
+    console.error('Error triggering automation processing:', error);
+    throw error;
+  }
+};

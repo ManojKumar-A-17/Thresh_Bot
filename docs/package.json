@@ -1,0 +1,13 @@
+{
+  "name": "thresh-bot-docs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Docx generator for Thresh Bot FS Report",
+  "scripts": {
+    "generate": "node ./generate-fs-report.mjs"
+  },
+  "dependencies": {
+    "docx": "^9.1.0"
+  }
+}

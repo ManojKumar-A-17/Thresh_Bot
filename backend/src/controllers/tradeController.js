@@ -187,6 +187,13 @@ export async function checkSell(req, res) {
     const openTrades = await Trade.find({ status: 'OPEN' });
     const results = [];
     for (const t of openTrades) {
+      // Respect per-trade manual-exit setting: do not auto-sell trades where
+      // `autoExitDisabled` is true (these were created by automation and should
+      // only be sold manually by the user).
+      if (t.autoExitDisabled) {
+        results.push({ id: t.id, action: 'skipped_manual_only' });
+        continue;
+      }
       const price = await fetchPrice(t.symbol);
       if (price >= t.targetPrice) {
         const order = await placeOrder({ side: 'sell', symbol: t.symbol, quantity: t.quantity });

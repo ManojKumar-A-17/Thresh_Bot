@@ -12,7 +12,21 @@ export function startMonitor({ intervalMs = 30000 } = {}) {
     try {
       const openTrades = await Trade.find({ status: 'OPEN' });
       logger.info(`Monitoring ${openTrades.length} open trades`);
+      // Don't allow monitor to sell trades that were just created to avoid
+      // race conditions where an auto-buy is immediately picked up by the monitor.
+      const now = new Date();
+      const MIN_TRADE_AGE_MS = 30 * 1000; // 30 seconds
+      const cutoff = new Date(now - MIN_TRADE_AGE_MS);
+
       for (const t of openTrades) {
+        if (t.createdAt && new Date(t.createdAt) >= cutoff) {
+          logger.debug('monitor: Skipping very recent trade to avoid immediate sell', { tradeId: t._id, symbol: t.symbol, createdAt: t.createdAt });
+          continue;
+        }
+        if (t.autoExitDisabled) {
+          logger.debug('monitor: Skipping trade because autoExitDisabled is set', { tradeId: t._id, symbol: t.symbol });
+          continue;
+        }
         // Bypass cache to get fresh prices for trade monitoring
         const price = await fetchPrice(t.symbol, { bypassCache: true });
         logger.debug(`Monitor checking ${t.symbol}: current=${price}, target=${t.targetPrice}, stop=${t.stopLossPrice}`);

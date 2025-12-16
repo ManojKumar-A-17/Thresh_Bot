@@ -8,7 +8,8 @@ import {
   createAutomationRule, 
   updateAutomationRule,
   deleteAutomationRule,
-  AutomationRule
+  AutomationRule,
+  triggerAutomationProcessing
 } from '@/services/automationService';
 
 export default function AutomationSettings() {
@@ -255,6 +256,27 @@ export default function AutomationSettings() {
     }
   };
 
+  const handleTriggerProcessing = async () => {
+    try {
+      setLoading(true);
+      const res = await triggerAutomationProcessing();
+      toast({
+        title: 'Automation Triggered',
+        description: 'Processing of automation rules has been started.',
+      });
+      // Optional: refetch rules to update lastChecked/lastTriggered timestamps
+      const userRules = await getAutomationRules();
+      setRules(userRules);
+    } catch (error) {
+      console.error('Failed to trigger automation processing:', error);
+      let message = 'Failed to trigger processing';
+      if (error instanceof Error) message = error.message || message;
+      toast({ title: 'Error', description: message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -282,6 +304,18 @@ export default function AutomationSettings() {
           {activeTab === 'buy' && (
             <>
               <p className="text-muted-foreground text-center mb-6">Set up your auto-buy rules</p>
+              {/* Manual trigger */}
+              <div className="flex justify-center mb-4">
+                <button
+                  type="button"
+                  onClick={handleTriggerProcessing}
+                  className="bg-primary hover:bg-primary/90 text-white font-semibold py-2 px-4 rounded-lg transition disabled:opacity-60"
+                  disabled={loading}
+                  title="Process rules now"
+                >
+                  {loading ? 'Processing…' : 'Process rules now'}
+                </button>
+              </div>
               <form onSubmit={handleBuySubmit} className="space-y-6">
                 <div>
                   <label className="block mb-1 font-medium">Stock Symbol</label>

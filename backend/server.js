@@ -7,6 +7,7 @@ import tradeRoutes from './src/routes/tradeRoutes.js';
 import authRoutes from './src/routes/authRoutes.js';
 import automationRoutes from './src/routes/automationRoutes.js';
 import debugRoutes from './src/routes/debugRoutes.js';
+import marketRoutes from './src/routes/marketRoutes.js';
 import { logger } from './src/utils/logger.js';
 import { startMonitor } from './src/jobs/monitor.js';
 import { processRules } from './src/controllers/automationController.js';
@@ -24,6 +25,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api', tradeRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/automation', automationRoutes);
+app.use('/api/market', marketRoutes);
 
 // Debug routes for accessing database content (development only)
 app.use('/api/debug', debugRoutes);
@@ -32,8 +34,12 @@ const PORT = process.env.PORT || 3000;
 
 async function start() {
   try {
-    console.log('MARKET_API_KEY:', process.env.MARKET_API_KEY);
-    await connectToDatabase(process.env.MONGO_URI);
+    // Connect to MongoDB (support both MONGO_URI and MONGODB_URI)
+    const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
+    if (!mongoUri) {
+      throw new Error('Missing MONGO_URI/MONGODB_URI environment variable');
+    }
+    await connectToDatabase(mongoUri);
     app.listen(PORT, () => {
       logger.info(`Backend listening on port ${PORT}`);
     });
